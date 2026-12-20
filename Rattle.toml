@@ -1,0 +1,14 @@
+[package]
+name = "uint_rt"
+version = "0.1.0"
+edition = "2024"
+proved = false
+description = "Fixed-width integer arithmetic for Rattle"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/nuthatch-org/uint-rt"
+rattle = { path = "../rattle/rattle" }
+
+[build]
+o3 = false
+with_tests = false
+proves_on_build = true

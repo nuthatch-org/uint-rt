@@ -1,0 +1,10 @@
+from Prim.Native.Nat use ℕ, ◌+◌, ◌*◌
+
+abbrev pub base : ℕ
+base = 18446744073709551616
+
+abbrev pub modulus : ℕ
+modulus = base * base * base * base
+
+abbrev pub value : ℕ → ℕ → ℕ → ℕ → ℕ
+value a b c d = a + base * (b + base * (c + base * d))

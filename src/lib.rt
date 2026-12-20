@@ -1,0 +1,61 @@
+#![never_panics]
+
+#[derive(Clone, Copy)]
+pub struct U256 {
+    pub a: u64,
+    pub b: u64,
+    pub c: u64,
+    pub d: u64,
+}
+
+#[total]
+pub fn add_limb(x: u64, y: u64, carry: u64) -> (u64, u64)
+    requires { carry ≤ 1 }
+    ensures { (result.1 ≤ 1) × (result.0 + result.1 * 18446744073709551616 ≡ x + y + carry) }
+{
+    let s = x as u128 + y as u128 + carry as u128;
+    if s >= 18446744073709551616 {
+        ((s - 18446744073709551616) as u64, 1)
+    } else {
+        (s as u64, 0)
+    }
+}
+
+#[total]
+pub fn sub_limb(x: u64, y: u64, borrow: u64) -> (u64, u64)
+    requires { borrow ≤ 1 }
+    ensures { (result.1 ≤ 1) × (result.0 + y + borrow ≡ x + result.1 * specs.base) }
+{
+    let s = 18446744073709551616u128 + x as u128 - y as u128 - borrow as u128;
+    if s >= 18446744073709551616 {
+        ((s - 18446744073709551616) as u64, 0)
+    } else {
+        (s as u64, 1)
+    }
+}
+
+#[total]
+pub fn overflowing_add(x: U256, y: U256) -> (U256, u64)
+    ensures { (result.1 ≤ 1) ×
+        (specs.value result.0.a result.0.b result.0.c result.0.d + result.1 * specs.modulus ≡
+         specs.value x.a x.b x.c x.d + specs.value y.a y.b y.c y.d) }
+{
+    let (a, k) = add_limb(x.a, y.a, 0);
+    let (b, k) = add_limb(x.b, y.b, k);
+    let (c, k) = add_limb(x.c, y.c, k);
+    let (d, k) = add_limb(x.d, y.d, k);
+    (U256 { a, b, c, d }, k)
+}
+
+#[total]
+pub fn overflowing_sub(x: U256, y: U256) -> (U256, u64)
+    ensures { (result.1 ≤ 1) ×
+        (specs.value result.0.a result.0.b result.0.c result.0.d + specs.value y.a y.b y.c y.d ≡
+         specs.value x.a x.b x.c x.d + result.1 * specs.modulus) }
+{
+    let (a, k) = sub_limb(x.a, y.a, 0);
+    let (b, k) = sub_limb(x.b, y.b, k);
+    let (c, k) = sub_limb(x.c, y.c, k);
+    let (d, k) = sub_limb(x.d, y.d, k);
+    (U256 { a, b, c, d }, k)
+}

@@ -3,7 +3,7 @@
 
 use std::io;
 use std::io::Read;
-use uint_rt::{U256, overflowing_add, overflowing_sub};
+use uint_rt::{U256, cmp, overflowing_add, overflowing_mul_u64, overflowing_sub};
 
 fn limb(bytes: &[u8]) -> u64
     requires { length bytes.now ≡ 8 }
@@ -46,6 +46,13 @@ fn main() -> u8 {
     let (diff, borrow) = overflowing_sub(x, y);
     append(&mut out, sum, carry);
     append(&mut out, diff, borrow);
+    let (product, high) = overflowing_mul_u64(x, y.a);
+    out.extend_from_slice(&product.a.to_le_bytes());
+    out.extend_from_slice(&product.b.to_le_bytes());
+    out.extend_from_slice(&product.c.to_le_bytes());
+    out.extend_from_slice(&product.d.to_le_bytes());
+    out.extend_from_slice(&high.to_le_bytes());
+    out.push(cmp(x, y));
     match io::write_all(1, out.as_slice()) {
         Ok(()) => 0,
         Err(_) => 3,

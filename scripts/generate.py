@@ -18,5 +18,8 @@ def word(x):
 
 for x, y in pairs:
     request = word(x) + word(y)
-    reply = word(x + y) + bytes([x + y >= N]) + word(x - y) + bytes([x < y])
+    m = y % (1 << 64)
+    order = 0 if x < y else (1 if x == y else 2)
+    reply = (word(x + y) + bytes([x + y >= N]) + word(x - y) + bytes([x < y])
+             + word(x * m) + (x * m >> 256).to_bytes(8, 'little') + bytes([order]))
     print(request.hex(), reply.hex(), sep='\t')

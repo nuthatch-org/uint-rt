@@ -137,3 +137,66 @@ pub fn cmp(x: U256, y: U256) -> u8
     if lt(x, y) { 0 } else if lt(y, x) { 2 } else { 1 }
 }
 
+
+#[total]
+pub fn zero() -> U256
+    ensures { specs.value result.a result.b result.c result.d ≡ 0 }
+{
+    U256 { a: 0, b: 0, c: 0, d: 0 }
+}
+
+#[total]
+pub fn one() -> U256
+    ensures { specs.value result.a result.b result.c result.d ≡ 1 }
+{
+    U256 { a: 1, b: 0, c: 0, d: 0 }
+}
+
+#[total]
+pub fn max_value() -> U256
+    ensures { specs.value result.a result.b result.c result.d + 1 ≡ specs.modulus }
+{
+    U256 { a: 18446744073709551615, b: 18446744073709551615, c: 18446744073709551615, d: 18446744073709551615 }
+}
+
+#[total]
+pub fn from_u64(x: u64) -> U256
+    ensures { specs.value result.a result.b result.c result.d ≡ x }
+{
+    U256 { a: x, b: 0, c: 0, d: 0 }
+}
+
+#[total]
+pub fn is_zero(x: U256) -> bool
+    ensures { elim result [ true ↦ specs.value x.a x.b x.c x.d ≡ 0 | false ↦ 0 < specs.value x.a x.b x.c x.d ] }
+{
+    x.a == 0 && x.b == 0 && x.c == 0 && x.d == 0
+}
+
+#[total]
+pub fn checked_to_u64(x: U256) -> Option<u64>
+    ensures { elim result [ Some t ↦ specs.value x.a x.b x.c x.d ≡ t | None ↦ specs.base ≤ specs.value x.a x.b x.c x.d ] }
+{
+    if x.b == 0 && x.c == 0 && x.d == 0 { Some(x.a) } else { None }
+}
+
+#[total]
+pub fn mul_limb(x: u64, y: u64, carry: u64) -> (u64, u64)
+    ensures { result.0 + result.1 * specs.base ≡ x * y + carry }
+{
+    x.carrying_mul_add(y, carry, 0)
+}
+
+#[total]
+pub fn overflowing_mul_u64(x: U256, y: u64) -> (U256, u64)
+    ensures {
+        specs.value result.0.a result.0.b result.0.c result.0.d + result.1 * specs.modulus ≡
+        specs.value x.a x.b x.c x.d * y
+    }
+{
+    let (a, k) = mul_limb(x.a, y, 0);
+    let (b, k) = mul_limb(x.b, y, k);
+    let (c, k) = mul_limb(x.c, y, k);
+    let (d, k) = mul_limb(x.d, y, k);
+    (U256 { a, b, c, d }, k)
+}

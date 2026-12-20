@@ -36,9 +36,11 @@ pub fn sub_limb(x: u64, y: u64, borrow: u64) -> (u64, u64)
 
 #[total]
 pub fn overflowing_add(x: U256, y: U256) -> (U256, u64)
-    ensures { (result.1 ≤ 1) ×
+    ensures {
+        (result.1 ≤ 1) ×
         (specs.value result.0.a result.0.b result.0.c result.0.d + result.1 * specs.modulus ≡
-         specs.value x.a x.b x.c x.d + specs.value y.a y.b y.c y.d) }
+         specs.value x.a x.b x.c x.d + specs.value y.a y.b y.c y.d)
+    }
 {
     let (a, k) = add_limb(x.a, y.a, 0);
     let (b, k) = add_limb(x.b, y.b, k);
@@ -49,9 +51,11 @@ pub fn overflowing_add(x: U256, y: U256) -> (U256, u64)
 
 #[total]
 pub fn overflowing_sub(x: U256, y: U256) -> (U256, u64)
-    ensures { (result.1 ≤ 1) ×
+    ensures {
+        (result.1 ≤ 1) ×
         (specs.value result.0.a result.0.b result.0.c result.0.d + specs.value y.a y.b y.c y.d ≡
-         specs.value x.a x.b x.c x.d + result.1 * specs.modulus) }
+         specs.value x.a x.b x.c x.d + result.1 * specs.modulus)
+    }
 {
     let (a, k) = sub_limb(x.a, y.a, 0);
     let (b, k) = sub_limb(x.b, y.b, k);
@@ -59,3 +63,77 @@ pub fn overflowing_sub(x: U256, y: U256) -> (U256, u64)
     let (d, k) = sub_limb(x.d, y.d, k);
     (U256 { a, b, c, d }, k)
 }
+
+#[total]
+pub fn checked_add(x: U256, y: U256) -> Option<U256>
+    ensures { elim result [ Some t ↦ specs.value t.a t.b t.c t.d ≡ specs.value x.a x.b x.c x.d + specs.value y.a y.b y.c y.d | None ↦ specs.modulus ≤ specs.value x.a x.b x.c x.d + specs.value y.a y.b y.c y.d ] }
+{
+    let (t, flag) = overflowing_add(x, y);
+    if flag == 0 { Some(t) } else { None }
+}
+
+#[total]
+pub fn wrapping_add(x: U256, y: U256) -> U256
+    ensures { (specs.value result.a result.b result.c result.d ≡ specs.value x.a x.b x.c x.d + specs.value y.a y.b y.c y.d) ⊎ (specs.value result.a result.b result.c result.d + specs.modulus ≡ specs.value x.a x.b x.c x.d + specs.value y.a y.b y.c y.d) }
+{
+    let (t, _) = overflowing_add(x, y);
+    t
+}
+
+#[total]
+pub fn saturating_add(x: U256, y: U256) -> U256
+    ensures { (specs.value result.a result.b result.c result.d ≡ specs.value x.a x.b x.c x.d + specs.value y.a y.b y.c y.d) ⊎ ((specs.modulus ≤ specs.value x.a x.b x.c x.d + specs.value y.a y.b y.c y.d) × (specs.value result.a result.b result.c result.d + 1 ≡ specs.modulus)) }
+{
+    let (t, flag) = overflowing_add(x, y);
+    if flag == 0 { t } else { U256 { a: 18446744073709551615, b: 18446744073709551615, c: 18446744073709551615, d: 18446744073709551615 } }
+}
+
+#[total]
+pub fn checked_sub(x: U256, y: U256) -> Option<U256>
+    ensures { elim result [ Some t ↦ specs.value t.a t.b t.c t.d + specs.value y.a y.b y.c y.d ≡ specs.value x.a x.b x.c x.d | None ↦ specs.value x.a x.b x.c x.d < specs.value y.a y.b y.c y.d ] }
+{
+    let (t, flag) = overflowing_sub(x, y);
+    if flag == 0 { Some(t) } else { None }
+}
+
+#[total]
+pub fn wrapping_sub(x: U256, y: U256) -> U256
+    ensures { (specs.value result.a result.b result.c result.d + specs.value y.a y.b y.c y.d ≡ specs.value x.a x.b x.c x.d) ⊎ (specs.value result.a result.b result.c result.d + specs.value y.a y.b y.c y.d ≡ specs.value x.a x.b x.c x.d + specs.modulus) }
+{
+    let (t, _) = overflowing_sub(x, y);
+    t
+}
+
+#[total]
+pub fn saturating_sub(x: U256, y: U256) -> U256
+    ensures { (specs.value result.a result.b result.c result.d + specs.value y.a y.b y.c y.d ≡ specs.value x.a x.b x.c x.d) ⊎ ((specs.value x.a x.b x.c x.d < specs.value y.a y.b y.c y.d) × (specs.value result.a result.b result.c result.d ≡ 0)) }
+{
+    let (t, flag) = overflowing_sub(x, y);
+    if flag == 0 { t } else { U256 { a: 0, b: 0, c: 0, d: 0 } }
+}
+
+#[total]
+pub fn lt(x: U256, y: U256) -> bool
+    ensures { elim result [ true ↦ specs.value x.a x.b x.c x.d < specs.value y.a y.b y.c y.d | false ↦ specs.value y.a y.b y.c y.d ≤ specs.value x.a x.b x.c x.d ] }
+{
+    overflowing_sub(x, y).1 == 1
+}
+
+#[total]
+pub fn eq(x: U256, y: U256) -> bool
+    ensures { elim result [ true ↦ specs.value x.a x.b x.c x.d ≡ specs.value y.a y.b y.c y.d | false ↦ specs.value x.a x.b x.c x.d ≢ specs.value y.a y.b y.c y.d ] }
+{
+    !lt(x, y) && !lt(y, x)
+}
+
+#[total]
+pub fn cmp(x: U256, y: U256) -> u8
+    ensures {
+        ((result ≡ 0) × (specs.value x.a x.b x.c x.d < specs.value y.a y.b y.c y.d)) ⊎
+        ((result ≡ 1) × (specs.value x.a x.b x.c x.d ≡ specs.value y.a y.b y.c y.d)) ⊎
+        ((result ≡ 2) × (specs.value y.a y.b y.c y.d < specs.value x.a x.b x.c x.d))
+    }
+{
+    if lt(x, y) { 0 } else if lt(y, x) { 2 } else { 1 }
+}
+

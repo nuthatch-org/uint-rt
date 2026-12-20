@@ -1,0 +1,53 @@
+#![never_panics]
+#![targets("x86_64-linux")]
+
+use std::io;
+use std::io::Read;
+use uint_rt::{U256, overflowing_add, overflowing_sub};
+
+fn limb(bytes: &[u8]) -> u64
+    requires { length bytes.now ≡ 8 }
+{
+    u64::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3],
+                        bytes[4], bytes[5], bytes[6], bytes[7]])
+}
+
+fn word(bytes: &[u8]) -> U256
+    requires { length bytes.now ≡ 32 }
+{
+    U256 {
+        a: limb(&bytes[0..8]),
+        b: limb(&bytes[8..16]),
+        c: limb(&bytes[16..24]),
+        d: limb(&bytes[24..32]),
+    }
+}
+
+fn append(out: &mut Vec<u8>, x: U256, flag: u64) {
+    out.extend_from_slice(&x.a.to_le_bytes());
+    out.extend_from_slice(&x.b.to_le_bytes());
+    out.extend_from_slice(&x.c.to_le_bytes());
+    out.extend_from_slice(&x.d.to_le_bytes());
+    out.push(flag as u8);
+}
+
+#[partial]
+#[unconfined]
+fn main() -> u8 {
+    let mut bytes = [0u8; 64];
+    match io::stdin().read_exact(&mut bytes) {
+        Ok(()) => (),
+        Err(_) => return 1,
+    }
+    let x = word(&bytes[0..32]);
+    let y = word(&bytes[32..64]);
+    let mut out = Vec::new();
+    let (sum, carry) = overflowing_add(x, y);
+    let (diff, borrow) = overflowing_sub(x, y);
+    append(&mut out, sum, carry);
+    append(&mut out, diff, borrow);
+    match io::write_all(1, out.as_slice()) {
+        Ok(()) => 0,
+        Err(_) => 3,
+    }
+}

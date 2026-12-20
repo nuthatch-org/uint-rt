@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "uint_oracle",
+    deps = [
+        "//:uint_rt",
+        "@rattle//library/std",
+    ],
+)

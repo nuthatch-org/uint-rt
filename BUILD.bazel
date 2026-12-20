@@ -1,8 +1,16 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 load("@rattle//bazel:rules.bzl", "rattle_library")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
 # Builds src/ and proves every contract against specs/, lemmas/ and proofs/.
 rattle_library(
     name = "uint_rt",
     deps = ["@rattle//library/std"],
+)
+
+sh_test(
+    name = "vectors",
+    srcs = ["scripts/check.sh"],
+    args = ["$(rootpath //oracle:uint_oracle)", "$(rootpath vectors/arithmetic.tsv)"],
+    data = ["//oracle:uint_oracle", "vectors/arithmetic.tsv"],
 )
